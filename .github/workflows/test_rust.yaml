@@ -205,6 +205,10 @@ jobs:
           else
             echo "Runner is on ${CURRENT}, not installing ${RUST_VERSION}."
             echo "preinstalled=true" >> "$GITHUB_OUTPUT"
+            # A newer rustc invalidates the Cargo cache.
+            if ver_newer "${CURRENT}" "${RUST_VERSION}"; then
+              echo "::warning title=Rust version::Runner is on ${CURRENT}, newer than the required ${RUST_VERSION}, this may invalidate caches and slow down actions."
+            fi
           fi
 
       - name: Install and set the Rust toolchain
