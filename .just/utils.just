@@ -437,7 +437,7 @@ no_index dir='.':
 [linux]
 [no-exit-message]
 no_index dir='.':
-	echo {{ done('') }}
+	echo {{ dim(GREEN + absolute_path(dir)) }}
 
 # Disable Spotlight indexing and Time Machine backups on a directory
 [group('Utils')]

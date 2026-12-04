@@ -429,7 +429,7 @@ check_tag tag allow_dirty:
 
 # Push an annotated release tag `v#.#.#`
 [arg('patch', long='patch', flag, help='Push the next patch tag v#.#.<next>')]
-[arg('minor', long='minor', flag, help='Push the next minor tag v.#.<next>.0')]
+[arg('minor', long='minor', flag, help='Push the next minor tag v#.<next>.0')]
 [arg('allow_dirty', long='allow-dirty', flag, help='Allow dirty state with uncommitted changes')]
 [group('Git')]
 [no-exit-message]
