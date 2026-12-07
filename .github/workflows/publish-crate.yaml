@@ -1,4 +1,4 @@
-# .github/workflows/publish_crate.yaml
+# .github/workflows/publish-crate.yaml
 
 # Reusable job to publish a Rust package to crates.io with Trusted Publishing.
 #

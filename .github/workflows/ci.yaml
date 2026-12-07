@@ -26,7 +26,7 @@ jobs:
 
   changes:
     name: Workflows
-    uses: $/.github/workflows/detect_changes.yaml
+    uses: $/.github/workflows/detect-changes.yaml
     permissions:
       contents: read
       actions: read # Need to read actions, obviously.
@@ -50,6 +50,6 @@ jobs:
     name: Workflows
     needs: [changes, check]
     if: always()
-    uses: $/.github/workflows/status_check.yaml
+    uses: $/.github/workflows/status-check.yaml
     with:
       needs: ${{ toJSON(needs) }}

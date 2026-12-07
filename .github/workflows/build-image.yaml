@@ -1,4 +1,4 @@
-# .github/workflows/build_image.yaml
+# .github/workflows/build-image.yaml
 
 # Reusable job to build and push a Docker image to ghcr.io.
 #

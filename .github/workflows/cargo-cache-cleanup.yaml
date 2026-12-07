@@ -1,4 +1,4 @@
-# .github/workflows/cargo_cache_cleanup.yaml
+# .github/workflows/cargo-cache-cleanup.yaml
 
 # Reusable job to delete the superseded Cargo caches of a branch.
 #

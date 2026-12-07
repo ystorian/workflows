@@ -1,4 +1,4 @@
-# .github/workflows/release_rust.yaml
+# .github/workflows/release-rust.yaml
 
 # Reusable jobs to build, sign, and publish the binaries of a Rust package.
 #
@@ -15,7 +15,7 @@
 # `draft` job. The other jobs use its outputs.
 #
 # The minisign secrets are in the `environment` of the caller repository. The `sign` job uses this
-# environment. The caller passes the secrets by name too, like in `dispatch_to_ynfra.yaml`.
+# environment. The caller passes the secrets by name too, like in `dispatch-to-ynfra.yaml`.
 #
 # The caller's workflow `env` is not passed to a reusable workflow.
 #

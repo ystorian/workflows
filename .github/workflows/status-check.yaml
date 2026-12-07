@@ -1,4 +1,4 @@
-# .github/workflows/status_check.yaml
+# .github/workflows/status-check.yaml
 
 # Reusable job for the final status check in a workflow.
 #

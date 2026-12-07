@@ -124,7 +124,7 @@ jobs:
           read -ra recipes <<< "$RECIPES"
           for recipe in "${recipes[@]}"; do
             if [ "$recipe" = check_rust ]; then
-              echo "::warning::Skipping 'check_rust', this check is in 'test_rust.yaml'"
+              echo "::warning::Skipping 'check_rust', this check is in 'test-rust.yaml'"
               continue
             fi
             just "$recipe"
