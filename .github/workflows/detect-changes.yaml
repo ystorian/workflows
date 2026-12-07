@@ -1,4 +1,4 @@
-# .github/workflows/detect_changes.yaml
+# .github/workflows/detect-changes.yaml
 
 # Reusable job to detect relevant file changes.
 #

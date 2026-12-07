@@ -366,7 +366,7 @@ check_just:
 check_markdown: check_command_bun
 	echo {{ title(['Check all', BOLD + 'markdown', 'files']) }}
 
-	bun x --bun markdownlint-cli2 "**/*.md" "#**/.terraform" "#**/data" "#.*/**" "#TODO.md"
+	bun x --bun markdownlint-cli2 "**/*.md" "#**/.terraform" "#**/data" "#**/vendor" "#.*/**" "#TODO.md"
 
 	echo {{ done('') }}
 

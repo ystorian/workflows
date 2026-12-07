@@ -24,7 +24,7 @@ Release:
 
 ## Detect changes
 
-The `detect_changes.yaml` workflow detects relevant file changes with
+The `detect-changes.yaml` workflow detects relevant file changes with
 [`dorny/paths-filter`](https://github.com/dorny/paths-filter).
 It reads the `.github/filters.yaml` file of the calling repository.
 
@@ -35,7 +35,7 @@ It reads the `.github/filters.yaml` file of the calling repository.
 jobs:
   changes:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/detect_changes.yaml@main
+    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@main
     permissions:
       contents: read
     with:
@@ -48,7 +48,7 @@ jobs:
 
 ## Status check
 
-The `status_check.yaml` workflow gives one required status check for a workflow.
+The `status-check.yaml` workflow gives one required status check for a workflow.
 
 It fails when a job in `needs` failed or was canceled.
 
@@ -60,7 +60,7 @@ jobs:
     name: Workflows
     needs: [changes, check, test]
     if: always()
-    uses: ystorian/workflows/.github/workflows/status_check.yaml@main
+    uses: ystorian/workflows/.github/workflows/status-check.yaml@main
     with:
       needs: ${{ toJSON(needs) }}
 ```
@@ -96,15 +96,15 @@ jobs:
       timeout: 1 # Optional, default is `1`.
 ```
 
-The `recipes` input does not install tools. Add the tools of the recipes to `tools`.
-For example, `check_deny` needs `tools: cargo-deny`.
+The `recipes` input does not install tools. Add the tools of the recipes to `tools`. For example,
+`check_deny` needs `tools: cargo-deny`.
 
-The `recipes` input skips `check_rust` with a warning. This recipe runs `cargo fmt`, and the
-Rust version of the runner can be too old. The `test_rust.yaml` workflow runs `check_rust`.
+The `recipes` input skips `check_rust` with a warning. This recipe runs `cargo fmt`, and the Rust
+version of the runner can be too old. The `test-rust.yaml` workflow runs `check_rust`.
 
 ## Test Rust
 
-The `test_rust.yaml` workflow tests a Rust repository with the `ci` Cargo profile.
+The `test-rust.yaml` workflow tests a Rust repository with the `ci` Cargo profile.
 
 It runs:
 - `just check_rust` on the first runner (Linux by default)
@@ -135,7 +135,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/test_rust.yaml@main
+    uses: ystorian/workflows/.github/workflows/test-rust.yaml@main
     permissions:
       contents: read
     with:
@@ -152,15 +152,15 @@ jobs:
       timeout: 10 # Optional, default is `10`.
 ```
 
-Use `cargo_cache_cleanup.yaml` after this job to delete the superseded caches.
+Use `cargo-cache-cleanup.yaml` after this job to delete the superseded caches.
 
 ## Cargo cache cleanup
 
-The `cargo_cache_cleanup.yaml` workflow deletes the superseded Cargo caches of the current ref.
-It keeps the newest cache for each group of key fields.
+The `cargo-cache-cleanup.yaml` workflow deletes the superseded Cargo caches of the current ref. It
+keeps the newest cache for each group of key fields.
 
-The cache keys must look like `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`.
-The default group is the first 4 fields: `cargo-<os>-<arch>-<rustc>`.
+The cache keys must look like `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`. The default group is
+the first 4 fields: `cargo-<os>-<arch>-<rustc>`.
 
 ```yaml
 jobs:
@@ -168,7 +168,7 @@ jobs:
     name: Workflows
     needs: test
     if: github.ref == 'refs/heads/main'
-    uses: ystorian/workflows/.github/workflows/cargo_cache_cleanup.yaml@main
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@main
     permissions:
       actions: write # Required to list and delete the cache entries.
     with:
@@ -177,10 +177,10 @@ jobs:
 
 ## Build image
 
-The `build_image.yaml` workflow builds a Docker image and pushes it to `ghcr.io/<owner>/<image>`.
-It gives the commit ID to the build with the `COMMIT_ID` build argument.
-It tags the image with the branch name and with `sha-<commit>`.
-It keeps the build cache in the `buildcache` tag.
+The `build-image.yaml` workflow builds a Docker image and pushes it to `ghcr.io/<owner>/<image>`.
+- It gives the commit ID to the build with the `COMMIT_ID` build argument.
+- It tags the image with the branch name and with `sha-<commit>`.
+- It keeps the build cache in the `buildcache` tag.
 
 ```yaml
 jobs:
@@ -188,7 +188,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/build_image.yaml@main
+    uses: ystorian/workflows/.github/workflows/build-image.yaml@main
     permissions:
       contents: read
       packages: write # Required to push to ghcr.io.
@@ -200,18 +200,18 @@ jobs:
 
 ## Dispatch to Ynfra
 
-The `dispatch_to_ynfra.yaml` workflow sends a `repository_dispatch` event to `<owner>/ynfra`.
-It sends the commit SHA in `client_payload.sha`, to deploy the `sha-<commit>` image tag.
+The `dispatch-to-ynfra.yaml` workflow sends a `repository_dispatch` event to `<owner>/ynfra`. It
+sends the commit SHA in `client_payload.sha`, to deploy the `sha-<commit>` image tag.
 
-The `YNFRA_DISPATCH_TOKEN` secret is in the `environment` of the caller repository.
-The caller must pass it by name, otherwise it is empty.
+The `YNFRA_DISPATCH_TOKEN` secret is in the `environment` of the caller repository. The caller must
+pass it by name, otherwise it is empty.
 
 ```yaml
 jobs:
   dispatch:
     name: Workflows
     needs: build
-    uses: ystorian/workflows/.github/workflows/dispatch_to_ynfra.yaml@main
+    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@main
     permissions:
       contents: read
     with:
@@ -223,13 +223,13 @@ jobs:
 
 ## Release Rust
 
-The `release_rust.yaml` workflow releases the binaries of a Rust package on a `v*` tag push.
+The `release-rust.yaml` workflow releases the binaries of a Rust package on a `v*` tag push.
 
 It runs:
 - `draft`: checks the tag against the `Cargo.toml` version, and creates a draft release.
 - `build`: builds one archive per target (`.tar.gz`, or `.zip` on Windows).
 - `sign`: signs the archives and a `SHA256SUMS` file with
-  [minisign](https://jedisct1.github.io/minisign/), and attaches them to the draft.
+  [`minisign`](https://jedisct1.github.io/minisign/), and attaches them to the draft.
 - `publish`: publishes the draft only when all the other jobs passed.
 
 A `workflow_dispatch` run only builds the archives. It does not sign or publish.
@@ -256,7 +256,7 @@ concurrency:
 jobs:
   release:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/release_rust.yaml@main
+    uses: ystorian/workflows/.github/workflows/release-rust.yaml@main
     permissions:
       contents: write # Required to create and publish the release.
     with:
@@ -271,8 +271,8 @@ jobs:
 
 ## Publish crate
 
-The `publish_crate.yaml` workflow publishes a Rust package to crates.io with
-[Trusted Publishing](https://crates.io/docs/trusted-publishing).
+The `publish-crate.yaml` workflow publishes a Rust package to crates.io with [Trusted
+Publishing](https://crates.io/docs/trusted-publishing).
 
 On crates.io, set the Trusted Publishing workflow to the caller file, for example `release.yaml`.
 crates.io checks the caller workflow, not this file.
@@ -285,7 +285,7 @@ jobs:
     name: Workflows
     needs: release
     if: github.event_name == 'push'
-    uses: ystorian/workflows/.github/workflows/publish_crate.yaml@main
+    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@main
     permissions:
       contents: read
       id-token: write # Required for crates.io Trusted Publishing.

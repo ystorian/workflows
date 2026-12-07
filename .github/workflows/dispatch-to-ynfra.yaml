@@ -1,4 +1,4 @@
-# .github/workflows/dispatch_to_ynfra.yaml
+# .github/workflows/dispatch-to-ynfra.yaml
 
 # Reusable job to send a `repository_dispatch` event to the Ynfra repository.
 #

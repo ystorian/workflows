@@ -1,4 +1,4 @@
-# .github/workflows/test_rust.yaml
+# .github/workflows/test-rust.yaml
 
 # Reusable job to test a Rust repository on one or more runners.
 #
@@ -28,7 +28,7 @@
 # A service with an empty `image` does not start.
 #
 # The Cargo cache keys are `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`,
-# as expected by `cargo_cache_cleanup.yaml`.
+# as expected by `cargo-cache-cleanup.yaml`.
 #
 # Returns:
 # - Failure when any recipe fails.
