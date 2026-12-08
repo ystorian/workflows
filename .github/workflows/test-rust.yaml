@@ -15,20 +15,28 @@
 # - `clippy`
 # - `prune_target`
 #
-# The caller's workflow `env` is not passed to a reusable workflow.
-# Use the `env` input instead.
+# The caller's workflow `env` is not passed to a reusable workflow. Use the `env` input instead.
 #
-# The Rust formatting is checked only on the first runner.
-# It is checked here, not in `check.yaml`, to use the same Rust version as the tests.
+# The caller repository should set its Rust version in `rust-toolchain.toml`. The same file then
+# sets the version for local builds, tests, and releases. The `rust_version` input is deprecated,
+# the file overrides it.
 #
-# Clippy runs only on the runners with an OS in `clippy_os`.
-# The names are the `runner.os` values, the match ignores the case.
+# Do not list `rustfmt` and `clippy` in the file, this workflow adds them only where they run.
 #
-# The service containers start only on Linux runners.
-# A service with an empty `image` does not start.
+# A warning shows when the Rust version is not the runner's version, because the install slows down
+# the job.
 #
-# The Cargo cache keys are `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`,
-# as expected by `cargo-cache-cleanup.yaml`.
+# The Rust formatting is checked only on the first runner. It is checked here, not in `check.yaml`,
+# to use the same Rust version as the tests.
+#
+# Clippy runs only on the runners with an OS in `clippy_os`. The names are the `runner.os` values,
+# the match ignores the case.
+#
+# The service containers start only on Linux runners. A service with an empty `image` does not
+# start.
+#
+# The Cargo cache keys are `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`, as expected by
+# `cargo-cache-cleanup.yaml`.
 #
 # Returns:
 # - Failure when any recipe fails.
@@ -43,7 +51,7 @@ on:
         type: string
         default: '["ubuntu-26.04-arm"]'
       rust_version:
-        description: Minimum Rust version, empty to use the runner's.
+        description: Deprecated, use `rust-toolchain.toml`. Minimum Rust version, empty to use the runner's.
         type: string
         default: ''
       clippy_os:
@@ -196,6 +204,10 @@ jobs:
             return 1
           }
           CURRENT="$(rustc --version | cut -d' ' -f2)"
+          echo "runner=${CURRENT}" >> "$GITHUB_OUTPUT"
+          if [ -n "${RUST_VERSION}" ]; then
+            echo "::warning title=Rust version::Use rust-toolchain.toml instead of rust_version."
+          fi
           if [ -z "${RUST_VERSION}" ]; then
             echo "No minimum version set, using ${CURRENT}."
             echo "preinstalled=true" >> "$GITHUB_OUTPUT"
@@ -210,19 +222,6 @@ jobs:
               echo "::warning title=Rust version::Runner is on ${CURRENT}, newer than the required ${RUST_VERSION}, this may invalidate caches and slow down actions."
             fi
           fi
-
-      - name: Install and set the Rust toolchain
-        if: steps.toolchain.outputs.preinstalled != 'true'
-        env:
-          RUST_VERSION: ${{ inputs.rust_version }}
-        run: |
-          rustup update --no-self-update "${RUST_VERSION}"
-          rustup default "${RUST_VERSION}"
-          rustup component add rustfmt
-
-      - name: Add the Clippy component
-        if: contains(fromJSON(inputs.clippy_os), runner.os) && steps.toolchain.outputs.preinstalled != 'true'
-        run: rustup component add clippy
 
       - name: Linux - Setup Mold
         if: runner.os == 'Linux'
@@ -240,13 +239,47 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        id: rust
+        env:
+          RUST_VERSION: ${{ inputs.rust_version }}
+          PREINSTALLED: ${{ steps.toolchain.outputs.preinstalled }}
+          RUNNER_RUST: ${{ steps.toolchain.outputs.runner }}
+        run: |
+          set -euo pipefail
+          if [ -f rust-toolchain.toml ] || [ -f rust-toolchain ]; then
+            if [ -n "${RUST_VERSION}" ]; then
+              echo "::warning title=Rust version::rust-toolchain.toml overrides the rust_version input."
+            fi
+            # No argument installs the toolchain from the file.
+            rustup toolchain install --no-self-update
+          elif [ "${PREINSTALLED}" != "true" ]; then
+            rustup update --no-self-update "${RUST_VERSION}"
+            rustup default "${RUST_VERSION}"
+          fi
+          ACTIVE="$(rustc --version | cut -d' ' -f2)"
+          echo "version=${ACTIVE}" >> "$GITHUB_OUTPUT"
+          echo "Runner is on ${RUNNER_RUST}, using ${ACTIVE}."
+          if [ "${ACTIVE}" != "${RUNNER_RUST}" ]; then
+            echo "::warning title=Rust version::Runner is on ${RUNNER_RUST}, using ${ACTIVE}, the install slows down actions."
+          fi
+
+      - name: Add the rustfmt component
+        if: matrix.os == fromJSON(inputs.runners)[0]
+        run: rustup component add rustfmt
+
+      - name: Add the Clippy component
+        if: contains(fromJSON(inputs.clippy_os), runner.os)
+        run: rustup component add clippy
+
       - name: Define the Cargo cache keys
         id: keys
         env:
           LOCK_HASH: ${{ hashFiles('**/Cargo.lock') }}
+          RUSTC: ${{ steps.rust.outputs.version }}
         run: |
           echo "lock=$(echo "$LOCK_HASH" | cut -c1-12)" >> "$GITHUB_OUTPUT"
-          echo "rustc=$(rustc --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          echo "rustc=${RUSTC}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the Cargo crates
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
