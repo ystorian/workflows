@@ -126,6 +126,19 @@ The caller must have the Just recipes:
 
 The caller's workflow `env` is not passed to a reusable workflow. Use the `env` input.
 
+Set the Rust version in `rust-toolchain.toml` in the caller repository. The same file then sets the
+version for local builds, tests, and releases:
+
+```toml
+[toolchain]
+channel = "1.100.1"
+```
+
+- Do not list `rustfmt` and `clippy` in the file. The workflow adds them only where they need to
+  run.
+- The `rust_version` input is deprecated. The `channel` in `rust-toolchain.toml` overrides it.
+- A warning shows when the Rust version is not the runner's version.
+
 The services start only on Linux runners. With `postgres: true`, `DATABASE_URL` is set to
 `postgres://postgres:secret@localhost:1338/postgres`.
 
@@ -140,7 +153,6 @@ jobs:
       contents: read
     with:
       runners: '["ubuntu-26.04-arm", "windows-11-arm", "macos-26"]' # Optional, default is Linux.
-      rust_version: 1.99.1 # Optional, default is the runner's version.
       clippy_os: '["Linux", "macOS"]' # Optional, default is Linux.
       clippy_strict: true # Optional, run Clippy with `--strict`.
       apt_packages: libfontconfig1-dev # Optional, space separated, Linux only.
@@ -241,6 +253,9 @@ The `MINISIGN_SECRET_KEY` and `MINISIGN_PASSWORD` secrets are in the `environmen
 repository. The caller passes them by name.
 
 The default `targets` are Linux (musl), macOS, and Windows, on x64 and arm64.
+
+Set the Rust version in `rust-toolchain.toml`, like for [Test Rust](#test-rust). Then all the
+targets use the same Rust version. Without this file, each runner uses its own Rust version.
 
 ```yaml
 on:

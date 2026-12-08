@@ -11,13 +11,16 @@
 # The caller runs on a `v*` tag push. A `workflow_dispatch` run only builds the archives, to test
 # the runners without signing or publishing anything.
 #
-# The package name, version, and minisign public key are read once from `Cargo.toml`, in the
-# `draft` job. The other jobs use its outputs.
+# The package name, version, and minisign public key are read once from `Cargo.toml`, in the `draft`
+# job. The other jobs use its outputs.
 #
 # The minisign secrets are in the `environment` of the caller repository. The `sign` job uses this
 # environment. The caller passes the secrets by name too, like in `dispatch-to-ynfra.yaml`.
 #
 # The caller's workflow `env` is not passed to a reusable workflow.
+#
+# The caller repository should set its Rust version in `rust-toolchain.toml`, for all the targets to
+# use the same Rust version. Without this file, each runner uses its own Rust version.
 #
 # Returns:
 # - A draft release for the tag, with generated notes.
@@ -201,9 +204,22 @@ jobs:
         # `musl-tools` provides `musl-gcc`, used as the linker driver.
         run: sudo apt-get update -q && sudo apt-get install -y musl-tools
 
-      - name: Display the Rust version
-        run: rustup show --verbose && rustc --version
+      - name: Install the Rust toolchain
+        run: |
+          set -euo pipefail
+          # Outside the repository, `rust-toolchain.toml` does not apply.
+          RUNNER_RUST="$(cd "$RUNNER_TEMP" && rustc --version | cut -d' ' -f2)"
+          if [ -f rust-toolchain.toml ] || [ -f rust-toolchain ]; then
+            # No argument installs the toolchain from the file.
+            rustup toolchain install --no-self-update
+          else
+            echo "::warning title=Rust version::No rust-toolchain.toml, using the runner's Rust."
+          fi
+          ACTIVE="$(rustc --version | cut -d' ' -f2)"
+          echo "Runner is on ${RUNNER_RUST}, using ${ACTIVE}."
+          rustup show --verbose
 
+      # After the toolchain install, to add the target to it.
       - name: Add the Rust target
         run: rustup target add "$TARGET"
 
