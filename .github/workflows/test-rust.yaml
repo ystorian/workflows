@@ -26,6 +26,11 @@
 # A warning shows when the Rust version is not the runner's version, because the install slows down
 # the job.
 #
+# rustup names the runner's toolchain `stable`, and installs `1.x.y` again even when it is the same
+# version. When the `channel` in `rust-toolchain.toml` is the runner's version, the job sets
+# `RUSTUP_TOOLCHAIN` to the runner's toolchain instead. A file with `components` or `targets` is
+# always installed.
+#
 # The Rust formatting is checked only on the first runner. It is checked here, not in `check.yaml`,
 # to use the same Rust version as the tests.
 #
@@ -251,8 +256,18 @@ jobs:
             if [ -n "${RUST_VERSION}" ]; then
               echo "::warning title=Rust version::rust-toolchain.toml overrides the rust_version input."
             fi
-            # No argument installs the toolchain from the file.
-            rustup toolchain install --no-self-update
+            # rustup names the runner's toolchain `stable`, not its version.
+            CHANNEL="$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml 2>/dev/null || true)"
+            if [ "${CHANNEL}" = "${RUNNER_RUST}" ] && [ ! -f rust-toolchain ] \
+              && ! grep -qE '^[[:space:]]*(components|targets)[[:space:]]*=' rust-toolchain.toml; then
+              RUNNER_TOOLCHAIN="$(cd "$RUNNER_TEMP" && rustup show active-toolchain | cut -d' ' -f1)"
+              echo "Same version as the runner, using ${RUNNER_TOOLCHAIN}."
+              echo "RUSTUP_TOOLCHAIN=${RUNNER_TOOLCHAIN}" >> "$GITHUB_ENV"
+              export RUSTUP_TOOLCHAIN="${RUNNER_TOOLCHAIN}"
+            else
+              # No argument installs the toolchain from the file.
+              rustup toolchain install --no-self-update
+            fi
           elif [ "${PREINSTALLED}" != "true" ]; then
             rustup update --no-self-update "${RUST_VERSION}"
             rustup default "${RUST_VERSION}"
