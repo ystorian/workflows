@@ -210,8 +210,18 @@ jobs:
           # Outside the repository, `rust-toolchain.toml` does not apply.
           RUNNER_RUST="$(cd "$RUNNER_TEMP" && rustc --version | cut -d' ' -f2)"
           if [ -f rust-toolchain.toml ] || [ -f rust-toolchain ]; then
-            # No argument installs the toolchain from the file.
-            rustup toolchain install --no-self-update
+            # rustup names the runner's toolchain `stable`, not its version.
+            CHANNEL="$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml 2>/dev/null || true)"
+            if [ "${CHANNEL}" = "${RUNNER_RUST}" ] && [ ! -f rust-toolchain ] \
+              && ! grep -qE '^[[:space:]]*(components|targets)[[:space:]]*=' rust-toolchain.toml; then
+              RUNNER_TOOLCHAIN="$(cd "$RUNNER_TEMP" && rustup show active-toolchain | cut -d' ' -f1)"
+              echo "Same version as the runner, using ${RUNNER_TOOLCHAIN}."
+              echo "RUSTUP_TOOLCHAIN=${RUNNER_TOOLCHAIN}" >> "$GITHUB_ENV"
+              export RUSTUP_TOOLCHAIN="${RUNNER_TOOLCHAIN}"
+            else
+              # No argument installs the toolchain from the file.
+              rustup toolchain install --no-self-update
+            fi
           else
             echo "::warning title=Rust version::No rust-toolchain.toml, using the runner's Rust."
           fi
