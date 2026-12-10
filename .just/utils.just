@@ -203,18 +203,19 @@ copy_file file directory:
 		echo {{ error(['Could not copy', BOLD + file, 'to', BOLD + directory]) }}
 
 # Create a hardlink on `file` to `link`
+[arg('silent', long='silent', flag, help='No output on success')]
 [group('Utils')]
 [no-exit-message]
 [private]
 [script]
-file_link file link:
+file_link file link silent:
 	if [ ! -f '{{ file }}' ]; then
 		echo {{ error(['File not found:', BOLD + file]) }};
 		exit 1;
 	fi
 
-	ln -f '{{ file }}' '{{ link }}' &&
-		echo {{ dim(['Created hardlink on', BOLD + file, 'to', GREEN + BOLD + link]) }} ||
+	ln -f '{{ file }}' '{{ link }}' \
+		{{ if !silent { '&& echo ' + dim('Deleted ' + YELLOW + BOLD + "$file") } }} ||
 		echo {{ error(['Could not create hardlink', BOLD + link, 'to', BOLD + file]) }}
 
 # Delete one or more `file`

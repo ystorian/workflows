@@ -1,12 +1,16 @@
 # .github/workflows/cargo-cache-cleanup.yaml
 
-# Reusable job to delete the superseded Cargo caches of a branch.
+# Reusable job to delete the Cargo caches of a branch.
 #
 # Expects cache keys like `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`.
 #
+# Without `ref`, it cleans the current ref after a save. With `ref`, it cleans a closed branch,
+# because a branch cache is never used again after the merge and fills the 10 GB repository limit.
+#
 # Returns:
-# - Keeps the newest cache for each group of `fields` leading key fields.
-# - Deletes the other `cargo-` caches of the current ref.
+# - Without `ref`: keeps the newest cache for each group of `fields` leading key fields, and deletes
+#   the other `cargo-` caches of the current ref.
+# - With `ref`: deletes all the `cargo-` caches of `ref`. It never deletes the default branch caches.
 
 name: Cargo cache cleanup
 
@@ -17,6 +21,10 @@ on:
         description: Number of leading key fields in a group.
         type: number
         default: 4
+      ref:
+        description: Ref to delete all Cargo caches of, like `refs/heads/<branch>`. Empty for the current ref.
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -32,6 +40,7 @@ jobs:
     steps:
 
       - name: Delete the superseded Cargo caches
+        if: inputs.ref == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -48,5 +57,26 @@ jobs:
               }' \
             | while read -r id key; do
                 echo "Deleting the superseded cache ${key}"
+                gh api -X DELETE "repos/${REPO}/actions/caches/${id}"
+              done
+
+      - name: Delete all the Cargo caches of the ref
+        if: inputs.ref != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          REF: ${{ inputs.ref }}
+          DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          # The other branches restore the default branch caches.
+          if [ "$REF" = "$DEFAULT_REF" ]; then
+            echo "::warning title=Cache cleanup::Skipped, ${REF} is the default branch."
+            exit 0
+          fi
+          gh api "repos/${REPO}/actions/caches?per_page=100&ref=${REF}" --paginate \
+            --jq '.actions_caches[] | select(.key | startswith("cargo-")) | [.id, .key] | @tsv' \
+            | while read -r id key; do
+                echo "Deleting the cache ${key}"
                 gh api -X DELETE "repos/${REPO}/actions/caches/${id}"
               done
