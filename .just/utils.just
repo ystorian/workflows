@@ -215,7 +215,7 @@ file_link file link silent:
 	fi
 
 	ln -f '{{ file }}' '{{ link }}' \
-		{{ if !silent { '&& echo ' + dim('Deleted ' + YELLOW + BOLD + "$file") } }} ||
+		{{ if !silent { '&& echo ' + dim(['Created hardlink on', BOLD + file, 'to', GREEN + BOLD + link]) } }} ||
 		echo {{ error(['Could not create hardlink', BOLD + link, 'to', BOLD + file]) }}
 
 # Delete one or more `file`
