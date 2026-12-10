@@ -187,6 +187,27 @@ jobs:
       fields: 4 # Optional, default is `4`.
 ```
 
+With the `ref` input, it deletes all the Cargo caches of a closed branch. A branch cache is not used
+after the merge, and it uses space in the 10 GB repository limit. It never deletes the caches of the
+default branch.
+
+Push runs save the caches with the `refs/heads/<branch>` ref, not with the pull request ref:
+
+```yaml
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  cargo-cache-cleanup:
+    name: Workflows
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@main
+    permissions:
+      actions: write # Required to list and delete the cache entries.
+    with:
+      ref: refs/heads/${{ github.head_ref }}
+```
+
 ## Build image
 
 The `build-image.yaml` workflow builds a Docker image and pushes it to `ghcr.io/<owner>/<image>`.
