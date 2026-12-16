@@ -22,20 +22,28 @@ Release:
 - [Release Rust](#release-rust) Build, sign, and publish the binaries of a Rust package
 - [Publish crate](#publish-crate) Publish a Rust package to crates.io
 
+The examples use the latest tag. After you copy an example, pin the tag to its commit with
+`just update_actions`.
+
 ## Detect changes
 
 The `detect-changes.yaml` workflow detects relevant file changes with
-[`dorny/paths-filter`](https://github.com/dorny/paths-filter).
-It reads the `.github/filters.yaml` file of the calling repository.
+[`dorny/paths-filter`](https://github.com/dorny/paths-filter). It reads the `.github/filters.yaml`
+file of the calling repository.
 
-- On push: the `run` output is the result of the `filter` input.
-- On other events: the `run` output is always `true`.
+Outputs:
+- `run`: result of the filter set by the `filter` input (default `ci`).
+- `check`: result of the `check` filter.
+- `test`: result of the `test` filter.
+- `release`: result of the `release` filter.
+
+On push, each output is `true` when its filter matches. On other events, all outputs are `true`.
 
 ```yaml
 jobs:
   changes:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@main
+    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@v2.2.1
     permissions:
       contents: read
     with:
@@ -60,7 +68,7 @@ jobs:
     name: Workflows
     needs: [changes, check, test]
     if: always()
-    uses: ystorian/workflows/.github/workflows/status-check.yaml@main
+    uses: ystorian/workflows/.github/workflows/status-check.yaml@v2.2.1
     with:
       needs: ${{ toJSON(needs) }}
 ```
@@ -86,7 +94,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/check.yaml@main
+    uses: ystorian/workflows/.github/workflows/check.yaml@v2.2.1
     permissions:
       actions: write # Required to cancel the `test` jobs on failure.
       contents: read
@@ -148,7 +156,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/test-rust.yaml@main
+    uses: ystorian/workflows/.github/workflows/test-rust.yaml@v2.2.1
     permissions:
       contents: read
     with:
@@ -180,7 +188,7 @@ jobs:
     name: Workflows
     needs: test
     if: github.ref == 'refs/heads/main'
-    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@main
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.2.1
     permissions:
       actions: write # Required to list and delete the cache entries.
     with:
@@ -201,7 +209,7 @@ on:
 jobs:
   cargo-cache-cleanup:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@main
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.2.1
     permissions:
       actions: write # Required to list and delete the cache entries.
     with:
@@ -221,7 +229,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/build-image.yaml@main
+    uses: ystorian/workflows/.github/workflows/build-image.yaml@v2.2.1
     permissions:
       contents: read
       packages: write # Required to push to ghcr.io.
@@ -244,7 +252,7 @@ jobs:
   dispatch:
     name: Workflows
     needs: build
-    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@main
+    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@v2.2.1
     permissions:
       contents: read
     with:
@@ -292,7 +300,7 @@ concurrency:
 jobs:
   release:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/release-rust.yaml@main
+    uses: ystorian/workflows/.github/workflows/release-rust.yaml@v2.2.1
     permissions:
       contents: write # Required to create and publish the release.
     with:
@@ -321,7 +329,7 @@ jobs:
     name: Workflows
     needs: release
     if: github.event_name == 'push'
-    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@main
+    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@v2.2.1
     permissions:
       contents: read
       id-token: write # Required for crates.io Trusted Publishing.

@@ -32,13 +32,18 @@ _common: &common
   # This file.
   - "!.github/filters.yaml"
 
-  # [shared] Exclusions of CI-only files, for test and release filters.
+# [shared] Exclusions of CI-only files, for the `test` and `release` filters.
 _ci: &ci
   - "!deny.toml"
   - "!.gitignore"
-  - "!.github/workflows/ci**.yaml"
+  - "!.github/pinact.yaml"
+  - "!.github/workflows/ci*.yaml"
+  - "!.podman/**"
+  - "!.vscode/**"
+  # Cache and clean up workflows.
+  - "!.github/workflows/*cache*.yaml"
 
-  # [shared] Common exclusions of release files, for CI filter.
+# [shared] Exclusions of the release files, for the CI `check` and `test` filters.
 _release: &release
   - "!*Dockerfile*"
   - "!.dockerignore"
@@ -59,13 +64,8 @@ check:
 # CI test: Ignore files not used by the tests.
 test:
   - *common
-  - *release
   - *ci
-  - "!.github/workflows/**"
-  - "!.github/pinact.yaml"
-  - "!.vscode/**"
-  - "!.podman/**"
-  - "!packager.*.toml"
+  - *release
   - "!docs/**"
   - "!samples/**"
 
