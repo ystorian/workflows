@@ -9,10 +9,10 @@
 # - `.github/filters.yaml`
 #
 # Returns:
-# - `run`: result of the `filter` input.
-# - `ci`: result of the `check` and `test` filters.
+# - `run`: result of the `filter` input (default `ci`).
 # - `check`: result of the CI `check` filter.
 # - `test`: result of the CI `test` filter.
+# - `release`: result of the `release` filter.
 # - On push, an output is `true` when its filter matches.
 # - On other events, all outputs are `true`.
 
@@ -35,6 +35,9 @@ on:
       test:
         description: True when the `test` filter matches.
         value: ${{ jobs.changes.outputs.test }}
+      release:
+        description: True when the `release` filter matches.
+        value: ${{ jobs.changes.outputs.release }}
 
 permissions: {}
 
@@ -51,6 +54,7 @@ jobs:
         || contains(steps.filter.outputs.changes, format('"{0}"', inputs.filter)) }}
       check: ${{ steps.filter.outcome != 'success' || steps.filter.outputs.check == 'true' }}
       test: ${{ steps.filter.outcome != 'success' || steps.filter.outputs.test == 'true' }}
+      release: ${{ steps.filter.outcome != 'success' || steps.filter.outputs.release == 'true' }}
     timeout-minutes: 1
 
     steps:
