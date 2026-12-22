@@ -22,8 +22,8 @@ Release:
 - [Release Rust](#release-rust) Build, sign, and publish the binaries of a Rust package
 - [Publish crate](#publish-crate) Publish a Rust package to crates.io
 
-The examples use the latest tag. After you copy an example, pin the tag to its commit with
-`just update_actions`.
+The examples use the latest tag. After you copy an example, pin the tag to its commit with `just
+update_actions`.
 
 ## Detect changes
 
