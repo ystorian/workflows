@@ -43,6 +43,12 @@
 # The Cargo cache keys are `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`, as expected by
 # `cargo-cache-cleanup.yaml`.
 #
+# `<lock>` is a hash of `Cargo.lock` without the versions of the workspace packages. A version bump
+# with no dependency change then keeps the same cache.
+#
+# Only the default branch saves the cache, because the save is slow on Windows. The other branches
+# restore it, and build again the dependencies that they change.
+#
 # Returns:
 # - Failure when any recipe fails.
 
@@ -126,6 +132,9 @@ jobs:
         # Only for Windows runners.
         shell: bash
     timeout-minutes: ${{ inputs.timeout }}
+    env:
+      # Scheduled runs are always on the default branch.
+      SAVE_CACHE: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
 
     strategy:
       matrix:
@@ -290,14 +299,23 @@ jobs:
       - name: Define the Cargo cache keys
         id: keys
         env:
-          LOCK_HASH: ${{ hashFiles('**/Cargo.lock') }}
           RUSTC: ${{ steps.rust.outputs.version }}
         run: |
-          echo "lock=$(echo "$LOCK_HASH" | cut -c1-12)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          # Only the workspace packages have no `source` line: remove their version.
+          # Remove the `\r` that Git adds on Windows.
+          LOCK_HASH="$(find . -name Cargo.lock -type f -not -path '*/target/*' | LC_ALL=C sort \
+            | while IFS= read -r file; do
+                tr -d '\r' < "$file" | awk '
+                  BEGIN { RS = ""; ORS = "\n\n" }
+                  /^\[\[package\]\]/ && !/\nsource = / { sub(/\nversion = "[^"]*"/, "") }
+                  { print }'
+              done | git hash-object --stdin)"
+          echo "lock=${LOCK_HASH:0:12}" >> "$GITHUB_OUTPUT"
           echo "rustc=${RUSTC}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache the Cargo crates
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the Cargo cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         # zizmor: ignore[cache-poisoning]
         id: cargo-cache
         with:
@@ -343,6 +361,17 @@ jobs:
           done
 
       - name: Prune the workspace artifacts before saving the cache
-        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        if: steps.cargo-cache.outputs.cache-hit != 'true' && env.SAVE_CACHE == 'true'
         # .just/rust.just
         run: just prune_target
+
+      - name: Save the Cargo cache
+        if: steps.cargo-cache.outputs.cache-hit != 'true' && env.SAVE_CACHE == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # The same paths as `Restore the Cargo cache`, or the restore finds no cache.
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            target/
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}

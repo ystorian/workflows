@@ -124,6 +124,8 @@ The formatting is checked here to use the same Rust version as the tests.
 Clippy fails on warnings with the `ci` profile.
 
 It caches the Cargo crates and the `target` folder. See [Cargo cache cleanup](#cargo-cache-cleanup).
+Only the default branch saves the cache. The other branches restore it. A version bump of the
+workspace packages keeps the same cache.
 
 The caller must have the Just recipes:
 - `check_rust`
