@@ -22,8 +22,8 @@ Release:
 - [Release Rust](#release-rust) Build, sign, and publish the binaries of a Rust package
 - [Publish crate](#publish-crate) Publish a Rust package to crates.io
 
-The examples use the latest tag. After you copy an example, pin the tag to its commit with
-`just update_actions`.
+The examples use the latest tag. After you copy an example, pin the tag to its commit with `just
+update_actions`.
 
 ## Detect changes
 
@@ -43,7 +43,7 @@ On push, each output is `true` when its filter matches. On other events, all out
 jobs:
   changes:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@v2.3.1
     permissions:
       contents: read
     with:
@@ -68,7 +68,7 @@ jobs:
     name: Workflows
     needs: [changes, check, test]
     if: always()
-    uses: ystorian/workflows/.github/workflows/status-check.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/status-check.yaml@v2.3.1
     with:
       needs: ${{ toJSON(needs) }}
 ```
@@ -94,7 +94,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/check.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/check.yaml@v2.3.1
     permissions:
       actions: write # Required to cancel the `test` jobs on failure.
       contents: read
@@ -124,6 +124,8 @@ The formatting is checked here to use the same Rust version as the tests.
 Clippy fails on warnings with the `ci` profile.
 
 It caches the Cargo crates and the `target` folder. See [Cargo cache cleanup](#cargo-cache-cleanup).
+Only the default branch saves the cache. The other branches restore it. A version bump of the
+workspace packages keeps the same cache.
 
 The caller must have the Just recipes:
 - `check_rust`
@@ -156,7 +158,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/test-rust.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/test-rust.yaml@v2.3.1
     permissions:
       contents: read
     with:
@@ -188,7 +190,7 @@ jobs:
     name: Workflows
     needs: test
     if: github.ref == 'refs/heads/main'
-    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.3.1
     permissions:
       actions: write # Required to list and delete the cache entries.
     with:
@@ -209,7 +211,7 @@ on:
 jobs:
   cargo-cache-cleanup:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.3.1
     permissions:
       actions: write # Required to list and delete the cache entries.
     with:
@@ -229,7 +231,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/build-image.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/build-image.yaml@v2.3.1
     permissions:
       contents: read
       packages: write # Required to push to ghcr.io.
@@ -252,7 +254,7 @@ jobs:
   dispatch:
     name: Workflows
     needs: build
-    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@v2.3.1
     permissions:
       contents: read
     with:
@@ -300,7 +302,7 @@ concurrency:
 jobs:
   release:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/release-rust.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/release-rust.yaml@v2.3.1
     permissions:
       contents: write # Required to create and publish the release.
     with:
@@ -329,7 +331,7 @@ jobs:
     name: Workflows
     needs: release
     if: github.event_name == 'push'
-    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@v2.3.0
+    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@v2.3.1
     permissions:
       contents: read
       id-token: write # Required for crates.io Trusted Publishing.
