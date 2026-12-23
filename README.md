@@ -43,7 +43,7 @@ On push, each output is `true` when its filter matches. On other events, all out
 jobs:
   changes:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@v3.0.0
     permissions:
       contents: read
     with:
@@ -68,7 +68,7 @@ jobs:
     name: Workflows
     needs: [changes, check, test]
     if: always()
-    uses: ystorian/workflows/.github/workflows/status-check.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/status-check.yaml@v3.0.0
     with:
       needs: ${{ toJSON(needs) }}
 ```
@@ -94,7 +94,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/check.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/check.yaml@v3.0.0
     permissions:
       actions: write # Required to cancel the `test` jobs on failure.
       contents: read
@@ -127,6 +127,16 @@ It caches the Cargo crates and the `target` folder. See [Cargo cache cleanup](#c
 Only the default branch saves the cache. The other branches restore it. A version bump of the
 workspace packages keeps the same cache.
 
+The cache grows with each dependency change, because the old dependencies stay in it. A scheduled
+run restores no cache: it builds from scratch and saves a new, clean cache. Add a `schedule` trigger
+to the caller, for example each week:
+
+```yaml
+on:
+  schedule:
+    - cron: 0 6 * * 1 # Every Monday at 06:00 UTC.
+```
+
 The caller must have the Just recipes:
 - `check_rust`
 - `fetch`
@@ -158,7 +168,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/test-rust.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/test-rust.yaml@v3.0.0
     permissions:
       contents: read
     with:
@@ -182,7 +192,8 @@ The `cargo-cache-cleanup.yaml` workflow deletes the superseded Cargo caches of t
 keeps the newest cache for each group of key fields.
 
 The cache keys must look like `cargo-<os>-<arch>-<rustc>-<lock>[-<run_id>]`. The default group is
-the first 4 fields: `cargo-<os>-<arch>-<rustc>`.
+the first 3 fields: `cargo-<os>-<arch>`. The caches of the old Rust versions are then deleted too.
+Use `fields: 4` when a runner tests more than one Rust version.
 
 ```yaml
 jobs:
@@ -190,32 +201,11 @@ jobs:
     name: Workflows
     needs: test
     if: github.ref == 'refs/heads/main'
-    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v3.0.0
     permissions:
       actions: write # Required to list and delete the cache entries.
     with:
-      fields: 4 # Optional, default is `4`.
-```
-
-With the `ref` input, it deletes all the Cargo caches of a closed branch. A branch cache is not used
-after the merge, and it uses space in the 10 GB repository limit. It never deletes the caches of the
-default branch.
-
-Push runs save the caches with the `refs/heads/<branch>` ref, not with the pull request ref:
-
-```yaml
-on:
-  pull_request:
-    types: [closed]
-
-jobs:
-  cargo-cache-cleanup:
-    name: Workflows
-    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.3.1
-    permissions:
-      actions: write # Required to list and delete the cache entries.
-    with:
-      ref: refs/heads/${{ github.head_ref }}
+      fields: 3 # Optional, default is `3`.
 ```
 
 ## Build image
@@ -231,7 +221,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/build-image.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/build-image.yaml@v3.0.0
     permissions:
       contents: read
       packages: write # Required to push to ghcr.io.
@@ -254,7 +244,7 @@ jobs:
   dispatch:
     name: Workflows
     needs: build
-    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@v3.0.0
     permissions:
       contents: read
     with:
@@ -302,7 +292,7 @@ concurrency:
 jobs:
   release:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/release-rust.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/release-rust.yaml@v3.0.0
     permissions:
       contents: write # Required to create and publish the release.
     with:
@@ -331,7 +321,7 @@ jobs:
     name: Workflows
     needs: release
     if: github.event_name == 'push'
-    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@v3.0.0
     permissions:
       contents: read
       id-token: write # Required for crates.io Trusted Publishing.
