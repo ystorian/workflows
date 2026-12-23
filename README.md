@@ -43,7 +43,7 @@ On push, each output is `true` when its filter matches. On other events, all out
 jobs:
   changes:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/detect-changes.yaml@v3.0.0
     permissions:
       contents: read
     with:
@@ -68,7 +68,7 @@ jobs:
     name: Workflows
     needs: [changes, check, test]
     if: always()
-    uses: ystorian/workflows/.github/workflows/status-check.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/status-check.yaml@v3.0.0
     with:
       needs: ${{ toJSON(needs) }}
 ```
@@ -94,7 +94,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/check.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/check.yaml@v3.0.0
     permissions:
       actions: write # Required to cancel the `test` jobs on failure.
       contents: read
@@ -168,7 +168,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/test-rust.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/test-rust.yaml@v3.0.0
     permissions:
       contents: read
     with:
@@ -201,7 +201,7 @@ jobs:
     name: Workflows
     needs: test
     if: github.ref == 'refs/heads/main'
-    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/cargo-cache-cleanup.yaml@v3.0.0
     permissions:
       actions: write # Required to list and delete the cache entries.
     with:
@@ -221,7 +221,7 @@ jobs:
     name: Workflows
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    uses: ystorian/workflows/.github/workflows/build-image.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/build-image.yaml@v3.0.0
     permissions:
       contents: read
       packages: write # Required to push to ghcr.io.
@@ -244,7 +244,7 @@ jobs:
   dispatch:
     name: Workflows
     needs: build
-    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/dispatch-to-ynfra.yaml@v3.0.0
     permissions:
       contents: read
     with:
@@ -292,7 +292,7 @@ concurrency:
 jobs:
   release:
     name: Workflows
-    uses: ystorian/workflows/.github/workflows/release-rust.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/release-rust.yaml@v3.0.0
     permissions:
       contents: write # Required to create and publish the release.
     with:
@@ -321,7 +321,7 @@ jobs:
     name: Workflows
     needs: release
     if: github.event_name == 'push'
-    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@v2.3.1
+    uses: ystorian/workflows/.github/workflows/publish-crate.yaml@v3.0.0
     permissions:
       contents: read
       id-token: write # Required for crates.io Trusted Publishing.
