@@ -49,6 +49,11 @@
 # Only the default branch saves the cache, because the save is slow on Windows. The other branches
 # restore it, and build again the dependencies that they change.
 #
+# A dependency change saves a new cache on top of the previous one: the old dependencies stay in it,
+# and the cache grows. A scheduled run restores no cache, builds from scratch, and saves a clean
+# cache. The caller should have a `schedule` trigger, and run `cargo-cache-cleanup.yaml` after this
+# job to delete the previous caches.
+#
 # Returns:
 # - Failure when any recipe fails.
 
