@@ -148,8 +148,8 @@ jobs:
     services:
 
       postgres:
-        # library/postgres:18.7-trixie (2026-11-24)
-        image: ${{ inputs.postgres && 'postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328' || '' }}
+        # library/postgres:18.7-trixie (2026-12-19)
+        image: ${{ inputs.postgres && 'postgres@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc' || '' }}
         # Note: Update the version comment and image SHA with `just update_images`.
         env:
           POSTGRES_USER: postgres
@@ -249,7 +249,7 @@ jobs:
           mold-version: 3.0.0
 
       - name: Install cargo tools
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2.91.11
         with:
           tool: just
 
